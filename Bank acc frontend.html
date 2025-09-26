@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyBank Portal</title>
+<style>
+*{box-sizing:border-box;font-family:"Segoe UI",Arial,sans-serif}
+body{
+  margin:0;
+  background:url('https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=1350&q=80') 
+    no-repeat center center fixed;
+  background-size:cover;
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  min-height:100vh;
+  padding:40px 10px;
+}
+.container{
+  display:grid;
+  grid-template-columns:350px 1fr;
+  gap:30px;
+  width:100%;
+  max-width:1300px;
+}
+.card{
+  background:rgba(255,255,255,0.9);
+  border-radius:15px;
+  padding:25px;
+  box-shadow:0 8px 16px rgba(0,0,0,0.15);
+  margin-bottom:20px;
+  transition:transform .2s ease;
+}
+.card:hover{transform:translateY(-3px)}
+.card h3{margin-top:0;font-size:1.3rem;color:#003366}
+input,select{
+  width:100%;
+  padding:10px;
+  margin-bottom:12px;
+  border-radius:8px;
+  border:1px solid #bbb;
+}
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#003366;
+  color:#fff;
+  font-weight:bold;
+  cursor:pointer;
+  transition:background .2s ease;
+}
+button:hover{background:#0055aa}
+.dashboard-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:20px;
+}
+.card ul{padding-left:20px;margin:0}
+.warning{color:#a00;font-weight:bold}
+#welcome{font-size:1.1rem;color:#222;margin:0}
+</style>
+</head>
+<body>
+<div class="container">
+  <div>
+    <div class="card" id="registerCard">
+      <h3>Create Account</h3>
+      <input type="text" id="regUser" placeholder="Username (min 3 chars)">
+      <input type="password" id="regPass" placeholder="Password (min 7 chars)">
+      <button onclick="register()">Register</button>
+    </div>
+    <div class="card" id="loginCard" style="display:none;">
+      <h3>Login</h3>
+      <input type="text" id="loginUser" placeholder="Username">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button onclick="login()">Login</button>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h3>Dashboard</h3>
+      <p id="welcome">Please register first.</p>
+    </div>
+    <div class="card" id="openAccountCard" style="display:none;">
+      <h3>Open Bank Account</h3>
+      <input type="text" id="fullName" placeholder="Full Name">
+      <input type="text" id="address" placeholder="Address">
+      <input type="text" id="phone" placeholder="Phone Number">
+      <input type="email" id="email" placeholder="Email">
+      <input type="text" id="dob" placeholder="Date of Birth">
+      <input type="text" id="nationalId" placeholder="National ID / CNIC">
+      <input type="text" id="occupation" placeholder="Occupation">
+      <input type="text" id="income" placeholder="Monthly Income">
+      <input type="text" id="guardianName" placeholder="Guardian / Father Name">
+      <input type="text" id="guardianContact" placeholder="Guardian Contact">
+      <input type="text" id="branch" placeholder="Preferred Branch">
+      <input type="text" id="accountType" placeholder="Account Type (Savings/Current)">
+      <input type="text" id="nomineeName" placeholder="Nominee Name">
+      <input type="text" id="nomineeRelation" placeholder="Nominee Relation">
+      <input type="text" id="extraNotes" placeholder="Extra Notes">
+      <button onclick="openAccount()">Open Account</button>
+    </div>
+    <div class="dashboard-grid" id="dashCards"></div>
+    <!-- Hidden feature blocks initially -->
+    <div class="dashboard-grid" id="featureBlocks" style="display:none;">
+      <div class="card"><h3>Cards</h3><p>Order / Manage Debit Card</p></div>
+      <div class="card"><h3>Bills</h3><p>Pay utility bills easily</p></div>
+      <div class="card"><h3>Transactions</h3><p>Deposit, Withdraw, Transfer</p></div>
+      <div class="card"><h3>Inquiry</h3><p>Balance & Account Information</p></div>
+    </div>
+    <div class="card" id="txnCard" style="display:none;">
+      <h3>Add Transaction</h3>
+      <input type="number" id="amount" placeholder="Amount">
+      <select id="txnType">
+        <option value="deposit">Deposit</option>
+        <option value="withdraw">Withdraw</option>
+      </select>
+      <button onclick="addTransaction()">Submit</button>
+    </div>
+    <div class="card" id="billCard" style="display:none;">
+      <h3>Pay Bill</h3>
+      <input type="text" id="billName" placeholder="Bill name (e.g. Electricity)">
+      <input type="number" id="billAmount" placeholder="Amount">
+      <button onclick="payBill()">Pay</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API="http://127.0.0.1:8000";
+let currentUser=null;
+
+async function register(){
+  const username=document.getElementById('regUser').value;
+  const password=document.getElementById('regPass').value;
+  if(username.length<3||password.length<7){
+    alert("Username ≥3 chars and password ≥7 chars required");
+    return;
+  }
+  const fd=new FormData();
+  fd.append("username",username);
+  fd.append("password",password);
+  const res=await fetch(API+"/register",{method:"POST",body:fd});
+  const data=await res.json();
+  if(res.ok){
+    alert("Registered! Please login now.");
+    document.getElementById('registerCard').style.display='none';
+    document.getElementById('loginCard').style.display='block';
+    document.getElementById('welcome').innerText="Now login with your credentials.";
+  }else{
+    alert(data.detail);
+  }
+}
+
+async function login(){
+  const username=document.getElementById('loginUser').value;
+  const password=document.getElementById('loginPass').value;
+  const fd=new FormData();
+  fd.append("username",username);
+  fd.append("password",password);
+  const res=await fetch(API+"/login",{method:"POST",body:fd});
+  const data=await res.json();
+  if(res.ok){
+    currentUser=username;
+    document.getElementById('welcome').innerText=`Welcome, ${username}`;
+    document.getElementById('openAccountCard').style.display='block';
+    document.getElementById('txnCard').style.display='block';
+    document.getElementById('billCard').style.display='block';
+    loadDashboard();
+  }else{
+    alert(data.detail);
+  }
+}
+
+async function openAccount(){
+  if(!currentUser){
+    alert("You must login first.");
+    return;
+  }
+  const fd=new FormData();
+  fd.append("username",currentUser);
+  fd.append("full_name",document.getElementById('fullName').value);
+  fd.append("address",document.getElementById('address').value);
+  fd.append("phone",document.getElementById('phone').value);
+  fd.append("email",document.getElementById('email').value);
+  fd.append("dob",document.getElementById('dob').value);
+  fd.append("national_id",document.getElementById('nationalId').value);
+  fd.append("occupation",document.getElementById('occupation').value);
+  fd.append("income",document.getElementById('income').value);
+  fd.append("guardian_name",document.getElementById('guardianName').value);
+  fd.append("guardian_contact",document.getElementById('guardianContact').value);
+  fd.append("branch",document.getElementById('branch').value);
+  fd.append("account_type",document.getElementById('accountType').value);
+  fd.append("nominee_name",document.getElementById('nomineeName').value);
+  fd.append("nominee_relation",document.getElementById('nomineeRelation').value);
+  fd.append("extra_notes",document.getElementById('extraNotes').value);
+  const res=await fetch(API+"/open_account",{method:"POST",body:fd});
+  const data=await res.json();
+  if(res.ok){
+    alert(data.message||"Your account has been opened");
+    document.getElementById('openAccountCard').style.display='none';
+    document.getElementById('featureBlocks').style.display='grid';
+    loadDashboard();
+  }else{
+    alert(data.detail);
+  }
+}
+
+async function loadDashboard(){
+  if(!currentUser) return;
+  const res=await fetch(`${API}/dashboard?username=${currentUser}`);
+  const data=await res.json();
+  const dash=document.getElementById('dashCards');
+  dash.innerHTML="";
+  dash.innerHTML+=`<div class="card"><h3>Balance</h3><p>$${data.balance.toFixed(2)}</p></div>`;
+  dash.innerHTML+=`<div class="card"><h3>Profile</h3><p>${data.full_name}</p><p>${data.address}</p></div>`;
+  dash.innerHTML+=`<div class="card"><h3>Recent Transactions</h3><ul>${data.recent_transactions.map(t=>`<li>${t}</li>`).join("")}</ul></div>`;
+  dash.innerHTML+=`<div class="card"><h3>Debit Card</h3><p>${data.debit_card_ordered?"Ordered":"Not ordered"}</p></div>`;
+  if(data.warnings&&data.warnings.length>0){
+    dash.innerHTML+=`<div class="card warning"><h3>Warnings</h3><ul>${data.warnings.map(w=>`<li>${w}</li>`).join("")}</ul></div>`;
+  }
+}
+
+async function addTransaction(){
+  if(!currentUser) return;
+  const amount=document.getElementById('amount').value;
+  const type=document.getElementById('txnType').value;
+  const fd=new FormData();
+  fd.append("username",currentUser);
+  fd.append("type",type);
+  fd.append("amount",amount);
+  const res=await fetch(API+"/transaction",{method:"POST",body:fd});
+  const data=await res.json();
+  alert(data.message||data.detail);
+  loadDashboard();
+}
+
+async function payBill(){
+  if(!currentUser) return;
+  const billName=document.getElementById('billName').value;
+  const billAmount=document.getElementById('billAmount').value;
+  const fd=new FormData();
+  fd.append("username",currentUser);
+  fd.append("bill_name",billName);
+  fd.append("amount",billAmount);
+  const res=await fetch(API+"/pay_bill",{method:"POST",body:fd});
+  const data=await res.json();
+  alert(data.message||data.detail);
+  loadDashboard();
+}
+</script>
+</body>
+</html>
